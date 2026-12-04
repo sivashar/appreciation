@@ -378,10 +378,12 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   .cards{flex:1;display:flex;gap:4vw;align-items:center;justify-content:center;padding:1vh 4vw 3vh;}
   .person{flex:0 1 38vw;max-width:40vw;background:rgba(255,255,255,.06);
           border:2px solid rgba(255,255,255,.18);border-radius:26px;padding:3.2vh 2.4vw;
-          text-align:center;position:relative;backdrop-filter:blur(6px);}
-  /* animated glowing borders — hardcoded colors (var() is unreliable in @keyframes) */
-  .person.pick{border-color:rgba(59,130,246,.85);animation:glowBlue 2.4s ease-in-out infinite;}
-  .person.pack{border-color:rgba(56,211,159,.85);animation:glowGreen 2.4s ease-in-out infinite;}
+          text-align:center;position:relative;backdrop-filter:blur(6px);
+          box-shadow:0 30px 70px rgba(0,0,0,.5);}
+
+  /* ============ FRAME STYLE 1: GLOW (blue/green pulse) ============ */
+  .frame-glow.pick{border-color:rgba(59,130,246,.85);animation:glowBlue 2.4s ease-in-out infinite;}
+  .frame-glow.pack{border-color:rgba(56,211,159,.85);animation:glowGreen 2.4s ease-in-out infinite;}
   @keyframes glowBlue{
     0%,100%{box-shadow:0 0 14px rgba(59,130,246,.45),0 0 2px rgba(59,130,246,.6) inset,0 30px 70px rgba(0,0,0,.5);}
     50%{box-shadow:0 0 42px rgba(59,130,246,.95),0 0 10px rgba(59,130,246,.8) inset,0 30px 70px rgba(0,0,0,.5);}
@@ -390,6 +392,39 @@ a { color: var(--color-link, var(--color-primary)); }</style>
     0%,100%{box-shadow:0 0 14px rgba(56,211,159,.45),0 0 2px rgba(56,211,159,.6) inset,0 30px 70px rgba(0,0,0,.5);}
     50%{box-shadow:0 0 42px rgba(56,211,159,.95),0 0 10px rgba(56,211,159,.8) inset,0 30px 70px rgba(0,0,0,.5);}
   }
+
+  /* ============ FRAME STYLE 2: GOLD AWARD ============ */
+  .frame-gold{border:6px solid #d4af37;border-image:linear-gradient(135deg,#f9e29c,#d4af37,#9a7b1e,#f9e29c) 1;
+              box-shadow:0 0 0 3px rgba(212,175,55,.25),0 30px 70px rgba(0,0,0,.6);
+              background:rgba(40,32,8,.28);}
+  .frame-gold::before{content:"";position:absolute;inset:6px;border:1px solid rgba(249,226,156,.5);
+              border-radius:20px;pointer-events:none;}
+
+  /* ============ FRAME STYLE 3: FESTIVE (dashed + stars) ============ */
+  .frame-festive.pick{border:4px dashed #3b82f6;}
+  .frame-festive.pack{border:4px dashed #38d39f;}
+  .frame-festive::before{content:"✦ ★ ✦";position:absolute;top:-2.2vh;left:50%;transform:translateX(-50%);
+              font-size:2.4vh;color:#ffd166;letter-spacing:.4em;text-shadow:0 0 8px rgba(255,209,102,.8);}
+  .frame-festive::after{content:"🎉        🎊";position:absolute;bottom:-2vh;left:50%;transform:translateX(-50%);
+              font-size:2.4vh;}
+
+  /* ============ FRAME STYLE 4: ROTATING GRADIENT ============ */
+  .frame-rainbow{border:0;background:rgba(255,255,255,.06);}
+  .frame-rainbow::before{content:"";position:absolute;inset:-3px;border-radius:28px;z-index:-1;
+              background:conic-gradient(from 0deg,#ff9900,#ef476f,#3b82f6,#38d39f,#ffd166,#ff9900);
+              animation:spin 4s linear infinite;filter:blur(2px);}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ============ FRAME STYLE 5: CLEAN MINIMAL ============ */
+  .frame-clean{border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 50px rgba(0,0,0,.45);}
+
+  /* ============ FRAME STYLE 6: SPOTLIGHT / STAGE ============ */
+  .frame-spot{border:1px solid rgba(255,255,255,.15);}
+  .frame-spot::before{content:"";position:absolute;left:50%;top:-40vh;transform:translateX(-50%);
+              width:60vh;height:60vh;z-index:-1;pointer-events:none;
+              background:radial-gradient(closest-side,rgba(255,220,150,.35),transparent 70%);
+              animation:beam 3.5s ease-in-out infinite;}
+  @keyframes beam{0%,100%{opacity:.55;}50%{opacity:1;}}
   .role{display:inline-block;font-size:1.9vh;font-weight:800;letter-spacing:.12em;
         padding:.7vh 1.6vw;border-radius:999px;text-transform:uppercase;}
   .role.pick{background:rgba(59,130,246,.2);color:#9cc1ff;}
@@ -467,12 +502,13 @@ function initials(n){ if(!n) return "–"; const p=n.trim().split(/\s+/);
   return ((p[0]||"")[0]||"").toUpperCase()+((p[1]||"")[0]||"").toUpperCase(); }
 function hue(n){ let h=0; for(const ch of (n||"")) h=(h*31+ch.charCodeAt(0))%360; return h; }
 
-function card(cls,label,ribbon,p){
+function card(cls,label,ribbon,p,frame){
   p=p||{}; let avatar;
+  const fcls = "frame-"+(frame||"glow");
   if(p.photo){ avatar='<div class="avatar"><img src="'+p.photo+'"></div>'; }
   else{ const h=hue(p.name);
     avatar='<div class="avatar" style="background:linear-gradient(135deg,hsl('+h+',55%,42%),hsl('+((h+40)%360)+',55%,32%))"><span class="ini">'+initials(p.name)+'</span></div>'; }
-  return '<div class="person '+cls+'"><div class="ribbon">'+ribbon+'</div>'
+  return '<div class="person '+cls+' '+fcls+'"><div class="ribbon">'+ribbon+'</div>'
        +'<span class="role '+cls+'">'+label+'</span>'+avatar
        +'<div class="name">'+(p.name||"—")+'</div><div class="stat">'+(p.stat||"")+'</div></div>';
 }
@@ -506,7 +542,7 @@ function render(s){
   root.innerHTML='<div class="stage fade"><div class="head">'
     +'<div class="kick">Associate Appreciation</div><h1>Top Picker &amp; Packer</h1>'
     +'<div class="sub">'+(s.date_label||"")+(s.site?("  ·  "+s.site):"")+'</div></div>'
-    +'<div class="cards">'+card("pick","Top Picker","🥇",s.picker)+card("pack","Top Packer","🏅",s.packer)+'</div>'
+    +'<div class="cards">'+card("pick","Top Picker","🥇",s.picker,s.frame)+card("pack","Top Packer","🏅",s.packer,s.frame)+'</div>'
     +'<div class="foot">Thank you for your outstanding performance! 👏</div></div>';
 }
 function setupGif(id,file){ const g=document.getElementById(id);

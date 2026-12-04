@@ -479,7 +479,19 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <datalist id="names"></datalist>
 
   <div class="card" style="margin-top:4px;">
-    <h2>🎬 Background video (optional)</h2>
+    <h2>🖼️ Frame style</h2>
+    <label>Border / frame around the Picker &amp; Packer cards (applies to everyone)</label>
+    <select id="frameStyle" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1526;color:var(--txt);font-size:14px;">
+      <option value="glow">Glowing border (blue/green pulse)</option>
+      <option value="gold">Gold award frame</option>
+      <option value="festive">Festive (ribbons / stars)</option>
+      <option value="rainbow">Rotating gradient border</option>
+      <option value="clean">Clean minimal</option>
+      <option value="spot">Spotlight / stage</option>
+    </select>
+    <div class="hint">Pick a frame, then click Push — the display updates for everyone instantly.</div>
+
+    <h2 style="margin-top:18px;">🎬 Background video (optional)</h2>
     <label>Upload a short background video clip (small, a few seconds)</label>
     <input type="file" id="bgVideoFile" accept="video/*" style="font-size:12px;">
     <div class="hint" id="vidHint">Tip: keep it under ~4 MB. Large videos won't sync — use the repo-file method (see SETUP) for big clips.</div>
@@ -541,6 +553,7 @@ function boot(){
       if(s.picker){ $("pickerName").value=s.picker.name||""; $("pickerStat").value=s.picker.stat||""; if(s.picker.photo) setPhoto("picker",s.picker.photo); }
       if(s.packer){ $("packerName").value=s.packer.name||""; $("packerStat").value=s.packer.stat||""; if(s.packer.photo) setPhoto("packer",s.packer.photo); }
       if(s.bg_video) window.__bgVideoData=s.bg_video;
+      if(s.frame) $("frameStyle").value=s.frame;
     });
 
     // small video upload -> data URL in window.__bgVideoData
@@ -599,6 +612,7 @@ $("pushBtn").onclick=()=>{
     picker:{name:$("pickerName").value.trim(), stat:$("pickerStat").value.trim(), photo:photos.picker||""},
     packer:{name:$("packerName").value.trim(), stat:$("packerStat").value.trim(), photo:photos.packer||""},
     bg_video: window.__bgVideoData||"",
+    frame: $("frameStyle").value,
     updated_at: Date.now() };
   $("status").textContent="Pushing…";
   roomRef.set(payload).then(()=> $("status").textContent="✅ Pushed! Everyone's link updates instantly.")

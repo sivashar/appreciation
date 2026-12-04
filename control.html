@@ -411,6 +411,9 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
   th{position:sticky;top:0;background:#141c2e;color:var(--mut);}
   tr.pickable:hover{background:#243049;cursor:pointer;}
+  .fchk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);
+        background:#0d1526;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;}
+  .fchk input{width:16px;height:16px;accent-color:var(--acc);}
 </style>
 </head>
 <body>
@@ -479,17 +482,19 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <datalist id="names"></datalist>
 
   <div class="card" style="margin-top:4px;">
-    <h2>🖼️ Frame style</h2>
-    <label>Border / frame around the Picker &amp; Packer cards (applies to everyone)</label>
-    <select id="frameStyle" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1526;color:var(--txt);font-size:14px;">
-      <option value="glow">Glowing border (blue/green pulse)</option>
-      <option value="gold">Gold award frame</option>
-      <option value="festive">Festive (ribbons / stars)</option>
-      <option value="rainbow">Rotating gradient border</option>
-      <option value="clean">Clean minimal</option>
-      <option value="spot">Spotlight / stage</option>
-    </select>
-    <div class="hint">Pick a frame, then click Push — the display updates for everyone instantly.</div>
+    <h2>🖼️ Frame styles</h2>
+    <label>Tick the frames you want. The display rotates through the selected ones (slideshow). Tick just one to keep it fixed.</label>
+    <div id="frameChecks" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+      <label class="fchk"><input type="checkbox" value="glow" checked=""> Glowing border (blue/green)</label>
+      <label class="fchk"><input type="checkbox" value="gold"> Gold award frame</label>
+      <label class="fchk"><input type="checkbox" value="festive"> Festive (ribbons / stars)</label>
+      <label class="fchk"><input type="checkbox" value="rainbow"> Rotating gradient border</label>
+      <label class="fchk"><input type="checkbox" value="clean"> Clean minimal</label>
+      <label class="fchk"><input type="checkbox" value="spot"> Spotlight / stage</label>
+    </div>
+    <label style="margin-top:12px;">Seconds per frame (when rotating)</label>
+    <input type="text" id="frameSecs" value="6" style="max-width:120px;">
+    <div class="hint">Pick one or several, then click Push — the display updates for everyone instantly.</div>
 
     <h2 style="margin-top:18px;">🎬 Background video (optional)</h2>
     <label>Upload a short background video clip (small, a few seconds)</label>
@@ -553,7 +558,9 @@ function boot(){
       if(s.picker){ $("pickerName").value=s.picker.name||""; $("pickerStat").value=s.picker.stat||""; if(s.picker.photo) setPhoto("picker",s.picker.photo); }
       if(s.packer){ $("packerName").value=s.packer.name||""; $("packerStat").value=s.packer.stat||""; if(s.packer.photo) setPhoto("packer",s.packer.photo); }
       if(s.bg_video) window.__bgVideoData=s.bg_video;
-      if(s.frame) $("frameStyle").value=s.frame;
+      const existing = Array.isArray(s.frames)?s.frames:(s.frame?[s.frame]:null);
+      if(existing){ document.querySelectorAll("#frameChecks input").forEach(c=>{ c.checked=existing.includes(c.value); }); }
+      if(s.frame_secs) $("frameSecs").value=s.frame_secs;
     });
 
     // small video upload -> data URL in window.__bgVideoData
@@ -606,13 +613,18 @@ function fillFromRow(role){ if(!selectedRow){ $("status").textContent="Click a r
 $("usePicker").onclick=()=>fillFromRow("picker"); $("usePacker").onclick=()=>fillFromRow("packer");
 
 // ---- push ----
+function getSelectedFrames(){
+  const ids=[...document.querySelectorAll("#frameChecks input:checked")].map(c=>c.value);
+  return ids.length?ids:["glow"];   // never empty
+}
 $("pushBtn").onclick=()=>{
   if(!roomRef){ $("status").textContent="Firebase not configured — see SETUP.txt."; return; }
   const payload={ date_label:$("dateLabel").value.trim(), site:$("site").value.trim(),
     picker:{name:$("pickerName").value.trim(), stat:$("pickerStat").value.trim(), photo:photos.picker||""},
     packer:{name:$("packerName").value.trim(), stat:$("packerStat").value.trim(), photo:photos.packer||""},
     bg_video: window.__bgVideoData||"",
-    frame: $("frameStyle").value,
+    frames: getSelectedFrames(),
+    frame_secs: Math.max(2, parseInt($("frameSecs").value,10)||6),
     updated_at: Date.now() };
   $("status").textContent="Pushing…";
   roomRef.set(payload).then(()=> $("status").textContent="✅ Pushed! Everyone's link updates instantly.")

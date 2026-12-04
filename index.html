@@ -542,7 +542,7 @@ function render(s){
   root.innerHTML='<div class="stage fade"><div class="head">'
     +'<div class="kick">Associate Appreciation</div><h1>Top Picker &amp; Packer</h1>'
     +'<div class="sub">'+(s.date_label||"")+(s.site?("  ·  "+s.site):"")+'</div></div>'
-    +'<div class="cards">'+card("pick","Top Picker","🥇",s.picker,s.frame)+card("pack","Top Packer","🏅",s.packer,s.frame)+'</div>'
+    +'<div class="cards">'+card("pick","Top Picker","🥇",s.picker,curFrame)+card("pack","Top Packer","🏅",s.packer,curFrame)+'</div>'
     +'<div class="foot">Thank you for your outstanding performance! 👏</div></div>';
 }
 function setupGif(id,file){ const g=document.getElementById(id);
@@ -564,6 +564,27 @@ document.getElementById("unlock").addEventListener("click",()=>{
   document.getElementById("unlock").style.display="none";
 });
 
+// ---- frame rotation (slideshow of the selected frames) ----
+let curFrame="glow", frameTimer=null, latestState=null;
+function normalizeFrames(s){
+  // Accept either s.frames (array) or legacy s.frame (single). Default to glow.
+  let list = Array.isArray(s && s.frames) ? s.frames.filter(Boolean) : [];
+  if(!list.length && s && s.frame) list=[s.frame];
+  if(!list.length) list=["glow"];
+  return list;
+}
+function startFrameRotation(s){
+  const frames = normalizeFrames(s);
+  const secs = Math.max(2, Number(s && s.frame_secs) || 6);
+  if(frameTimer){ clearInterval(frameTimer); frameTimer=null; }
+  let i=0; curFrame=frames[0];
+  if(latestState) render(latestState);
+  if(frames.length>1){
+    frameTimer=setInterval(()=>{ i=(i+1)%frames.length; curFrame=frames[i];
+      if(latestState) render(latestState); }, secs*1000);
+  }
+}
+
 function okCfg(c){return c&&c.databaseURL&&!String(c.apiKey).includes("PASTE")&&!String(c.databaseURL).includes("PASTE");}
 render(null);
 (function(){
@@ -575,6 +596,8 @@ render(null);
     ref.on("value", snap=>{
       const s=snap.val();
       setBackground(s||{});
+      latestState = s;
+      startFrameRotation(s||{});
       if(s && s.updated_at!==lastUpdated){ lastUpdated=s.updated_at; render(s); confetti(); playCheer(); bar("● Live"); }
       else if(!s){ render(null); bar("● Live — waiting for first push"); }
     }, err=> bar("Sync error: "+err, true));

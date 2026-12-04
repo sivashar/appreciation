@@ -460,6 +460,12 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 
 <div class="confetti" id="confetti"></div>
 <div id="root"></div>
+<video id="livecam" autoplay="" muted="" playsinline="" style="display:none;position:fixed;inset:0;z-index:5;width:100%;height:100%;object-fit:cover;background:#000;"></video>
+<div id="camPrompt" style="display:none;position:fixed;inset:0;z-index:6;align-items:center;justify-content:center;flex-direction:column;background:rgba(6,10,20,.92);cursor:pointer;text-align:center;">
+  <div style="font-size:12vh;">📷</div>
+  <div style="font-size:3.4vh;font-weight:900;">Tap to start the live camera</div>
+  <div style="font-size:2vh;color:#9fb6e0;margin-top:1vh;">(allow camera access when the browser asks)</div>
+</div>
 
 <!-- corner animated GIFs (optional files in repo: gif-left.gif / gif-right.gif) -->
 <img class="cornergif l" id="gifL" alt="">
@@ -629,6 +635,47 @@ function startPeopleRotation(s){
   }
 }
 
+// ---- live camera layout ----
+let camStream=null;
+async function startCam(){
+  const v=document.getElementById("livecam");
+  if(camStream){ return; }
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080}},audio:false});
+    v.srcObject=camStream; v.style.display="block";
+    document.getElementById("camPrompt").style.display="none";
+    bar("● Live camera on");
+  }catch(e){
+    document.getElementById("camPrompt").style.display="flex";
+    bar("Camera blocked/denied — click the screen and allow access.", true);
+  }
+}
+function stopCam(){
+  const v=document.getElementById("livecam");
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  v.srcObject=null; v.style.display="none";
+  document.getElementById("camPrompt").style.display="none";
+}
+function applyCameraLayout(s){
+  const v=document.getElementById("livecam"), prompt=document.getElementById("camPrompt");
+  if(s && s.layout==="camera"){
+    // hide the normal cards; show camera
+    document.getElementById("root").style.display="none";
+    if(!camStream){
+      // getUserMedia needs a user gesture on most browsers -> show prompt
+      prompt.style.display="flex";
+      prompt.onclick=startCam;
+      // try immediately too (works if already granted)
+      startCam();
+    } else { v.style.display="block"; }
+    return true;
+  } else {
+    document.getElementById("root").style.display="";
+    stopCam();
+    return false;
+  }
+}
+
 function okCfg(c){return c&&c.databaseURL&&!String(c.apiKey).includes("PASTE")&&!String(c.databaseURL).includes("PASTE");}
 render(null);
 (function(){
@@ -639,8 +686,9 @@ render(null);
     const ref=firebase.database().ref("rooms/"+(window.APP_ROOM_ID||"default"));
     ref.on("value", snap=>{
       const s=snap.val();
-      setBackground(s||{});
       latestState = s;
+      if(applyCameraLayout(s||{})){ return; }
+      setBackground(s||{});
       startFrameRotation(s||{});
       startPeopleRotation(s||{});
       if(s && s.updated_at!==lastUpdated){ lastUpdated=s.updated_at; render(s); confetti(); playCheer(); bar("● Live"); }

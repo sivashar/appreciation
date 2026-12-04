@@ -474,6 +474,9 @@ a { color: var(--color-link, var(--color-primary)); }</style>
       <option value="camera">Live camera — full-screen webcam on the display PC</option>
     </select>
     <div class="hint">Fill the sections below that apply, then click Push.</div>
+    <label style="margin-top:12px;">Custom headline / card name (optional)</label>
+    <input type="text" id="cardTitle" placeholder="e.g. Top Performer, Star of the Day (leave blank for default)">
+    <label class="fchk" style="margin-top:10px;display:inline-flex;"><input type="checkbox" id="fitImage"> Show the WHOLE uploaded image (don't crop to a circle)</label>
   </div>
 
   <div class="row" id="pairRow">
@@ -599,6 +602,8 @@ function boot(){
       if(s.picker){ $("pickerName").value=s.picker.name||""; $("pickerStat").value=s.picker.stat||""; if(s.picker.photo) setPhoto("picker",s.picker.photo); }
       if(s.packer){ $("packerName").value=s.packer.name||""; $("packerStat").value=s.packer.stat||""; if(s.packer.photo) setPhoto("packer",s.packer.photo); }
       if(s.layout){ $("layout").value=s.layout; }
+      if(s.card_title) $("cardTitle").value=s.card_title;
+      if(typeof s.fit_image!=="undefined") $("fitImage").checked=!!s.fit_image;
       if(s.third){ $("thirdRole").value=s.third.role||""; $("thirdName").value=s.third.name||""; $("thirdStat").value=s.third.stat||""; if(s.third.photo) setPhoto("third",s.third.photo); }
       if(Array.isArray(s.people)){ s.people.forEach(pp=>addPersonRow(pp)); }
       if(s.person_secs) $("personSecs").value=s.person_secs;
@@ -714,6 +719,8 @@ $("pushBtn").onclick=()=>{
     packer:{name:$("packerName").value.trim(), stat:$("packerStat").value.trim(), photo:photos.packer||""},
     bg_video: window.__bgVideoData||"",
     layout: $("layout").value,
+    card_title: $("cardTitle").value.trim(),
+    fit_image: $("fitImage").checked,
     third: { role:$("thirdRole").value.trim(), name:$("thirdName").value.trim(), stat:$("thirdStat").value.trim(), photo:photos.third||"" },
     people: collectPeople(),
     person_secs: Math.max(2, parseInt($("personSecs").value,10)||6),

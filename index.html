@@ -432,6 +432,9 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   .avatar{width:26vh;height:26vh;border-radius:50%;margin:2.6vh auto 2vh;overflow:hidden;
           border:.7vh solid rgba(255,255,255,.15);background:#0d1526;display:flex;align-items:center;justify-content:center;}
   .avatar img{width:100%;height:100%;object-fit:cover;}
+  /* fit-whole-image: show the entire picture (not cropped to circle) */
+  .avatar.fit{border-radius:18px;background:#0d1526;}
+  .avatar.fit img{object-fit:contain;}
   .avatar .ini{font-size:9vh;font-weight:900;color:#fff;}
   .ribbon{position:absolute;top:2.4vh;right:2vw;font-size:4.5vh;}
   .gif{position:absolute;bottom:-2vh;left:50%;transform:translateX(-50%);height:9vh;}
@@ -500,7 +503,8 @@ function hue(n){ let h=0; for(const ch of (n||"")) h=(h*31+ch.charCodeAt(0))%360
 function card(cls,label,ribbon,p,frame){
   p=p||{}; let avatar;
   const fcls = "frame-"+(frame||"glow");
-  if(p.photo){ avatar='<div class="avatar"><img src="'+p.photo+'"></div>'; }
+  const fitc = (latestState && latestState.fit_image) ? " fit" : "";
+  if(p.photo){ avatar='<div class="avatar'+fitc+'"><img src="'+p.photo+'"></div>'; }
   else{ const h=hue(p.name);
     avatar='<div class="avatar" style="background:linear-gradient(135deg,hsl('+h+',55%,42%),hsl('+((h+40)%360)+',55%,32%))"><span class="ini">'+initials(p.name)+'</span></div>'; }
   return '<div class="person '+cls+' '+fcls+'"><div class="ribbon">'+ribbon+'</div>'
@@ -526,6 +530,7 @@ function setBackground(s){
 function hasP(p){ return p && (p.name || p.photo); }
 function stageHTML(title, inner){
   var s=latestState||{};
+  if(s.card_title){ title = s.card_title; }
   return '<div class="stage fade"><div class="head">'
     +'<div class="kick">Associate Appreciation</div><h1>'+title+'</h1>'
     +'<div class="sub">'+(s.date_label||"")+(s.site?("  ·  "+s.site):"")+'</div></div>'
@@ -575,11 +580,11 @@ function showEmpty(root){
 function bigCard(p){
   p=p||{}; var avatar;
   var fcls="frame-"+(curFrame||"glow");
-  if(p.photo){ avatar='<div class="avatar" style="width:34vh;height:34vh"><img src="'+p.photo+'"></div>'; }
+  var _fit=(latestState&&latestState.fit_image); if(p.photo){ var _ac=_fit?"avatar fit":"avatar"; var _as=_fit?"width:74vw;max-width:80vh;height:62vh":"width:34vh;height:34vh"; avatar='<div class="'+_ac+'" style="'+_as+'"><img src="'+p.photo+'"></div>'; }
   else{ var h=hue(p.name);
     avatar='<div class="avatar" style="width:34vh;height:34vh;background:linear-gradient(135deg,hsl('+h+',55%,42%),hsl('+((h+40)%360)+',55%,32%))"><span class="ini">'+initials(p.name)+'</span></div>'; }
   return '<div class="person pick '+fcls+'" style="padding:4vh 3vw;"><div class="ribbon">🏆</div>'
-       +'<span class="role pick">'+(p.role||"Top Associate")+'</span>'+avatar
+       +'<span class="role pick">'+(p.role||(latestState&&latestState.card_title)||"Top Associate")+'</span>'+avatar
        +'<div class="name" style="font-size:5vh">'+(p.name||"—")+'</div>'
        +'<div class="stat" style="font-size:2.8vh">'+(p.stat||"")+'</div></div>';
 }

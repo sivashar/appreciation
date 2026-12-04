@@ -356,11 +356,19 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1c;color:#fff;
             font-family:"Segoe UI",system-ui,Arial,sans-serif;}
-  .bg{position:fixed;inset:0;background:
+  /* layer 0: gradient. layer 1: background video/youtube. layer 2: dark veil. */
+  .bg{position:fixed;inset:0;z-index:0;background:
         radial-gradient(1200px 700px at 20% -10%, #1b2a52 0%, transparent 60%),
         radial-gradient(1200px 700px at 100% 110%, #11324a 0%, transparent 55%),
         linear-gradient(135deg,#0a0f1c,#0d1830);}
-  .stage{position:relative;height:100%;display:flex;flex-direction:column;}
+  #bgvideo,#bgyt{position:fixed;inset:0;width:100%;height:100%;z-index:1;border:0;
+                 object-fit:cover;pointer-events:none;display:none;}
+  /* youtube needs to be oversized to fill + hide controls */
+  #bgyt{width:100vw;height:56.25vw;min-height:100vh;min-width:177.77vh;
+        left:50%;top:50%;transform:translate(-50%,-50%);}
+  .veil{position:fixed;inset:0;z-index:2;background:rgba(6,10,20,.55);display:none;}
+  .veil.on{display:block;}
+  .stage{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;}
   .head{text-align:center;padding:3.2vh 0 1vh;}
   .head .kick{letter-spacing:.35em;color:var(--acc);font-weight:800;font-size:1.7vh;text-transform:uppercase;}
   .head h1{margin:.6vh 0 0;font-size:5.4vh;font-weight:900;
@@ -368,11 +376,11 @@ a { color: var(--color-link, var(--color-primary)); }</style>
            background-clip:text;color:transparent;}
   .head .sub{color:#9fb6e0;font-size:2.1vh;margin-top:.6vh;}
   .cards{flex:1;display:flex;gap:4vw;align-items:center;justify-content:center;padding:1vh 4vw 3vh;}
-  .person{flex:0 1 38vw;max-width:40vw;background:rgba(255,255,255,.04);
-          border:1px solid rgba(255,255,255,.09);border-radius:26px;padding:3.2vh 2.4vw;
-          text-align:center;position:relative;box-shadow:0 30px 70px rgba(0,0,0,.45);backdrop-filter:blur(4px);}
-  .person.pick{box-shadow:0 0 0 2px rgba(59,130,246,.35),0 30px 70px rgba(0,0,0,.45);}
-  .person.pack{box-shadow:0 0 0 2px rgba(56,211,159,.35),0 30px 70px rgba(0,0,0,.45);}
+  .person{flex:0 1 38vw;max-width:40vw;background:rgba(255,255,255,.06);
+          border:1px solid rgba(255,255,255,.1);border-radius:26px;padding:3.2vh 2.4vw;
+          text-align:center;position:relative;box-shadow:0 30px 70px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
+  .person.pick{box-shadow:0 0 0 2px rgba(59,130,246,.35),0 30px 70px rgba(0,0,0,.5);}
+  .person.pack{box-shadow:0 0 0 2px rgba(56,211,159,.35),0 30px 70px rgba(0,0,0,.5);}
   .role{display:inline-block;font-size:1.9vh;font-weight:800;letter-spacing:.12em;
         padding:.7vh 1.6vw;border-radius:999px;text-transform:uppercase;}
   .role.pick{background:rgba(59,130,246,.2);color:#9cc1ff;}
@@ -382,33 +390,61 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   .avatar img{width:100%;height:100%;object-fit:cover;}
   .avatar .ini{font-size:9vh;font-weight:900;color:#fff;}
   .ribbon{position:absolute;top:2.4vh;right:2vw;font-size:4.5vh;}
+  .gif{position:absolute;bottom:-2vh;left:50%;transform:translateX(-50%);height:9vh;}
   .name{font-size:4.4vh;font-weight:900;margin:.4vh 0;}
   .stat{font-size:2.4vh;color:#cfe0ff;}
-  .foot{text-align:center;padding:1.4vh 0 2.6vh;color:#7f93ba;font-size:1.7vh;}
-  .empty{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  .foot{text-align:center;padding:1.4vh 0 2.6vh;color:#cdd8ee;font-size:1.7vh;}
+  .cornergif{position:fixed;height:14vh;z-index:3;pointer-events:none;}
+  .cornergif.l{left:2vw;bottom:3vh;} .cornergif.r{right:2vw;bottom:3vh;}
+  .empty{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
          flex-direction:column;color:#6b7fa6;text-align:center;}
   .empty h2{font-size:3vh;font-weight:700;color:#9fb6e0;}
-  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;}
+  .confetti{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;}
   .confetti i{position:absolute;top:-10vh;width:.9vw;height:1.8vh;opacity:0;border-radius:2px;animation:fall linear infinite;}
   @keyframes fall{0%{transform:translateY(-10vh) rotate(0);opacity:0;}8%{opacity:.9;}100%{transform:translateY(112vh) rotate(540deg);opacity:.9;}}
   .fade{animation:fade .8s ease;}
   @keyframes fade{from{opacity:0;transform:scale(.98);}to{opacity:1;transform:scale(1);}}
-  .bar{position:fixed;left:0;right:0;bottom:0;font-size:1.4vh;padding:.6vh 2vw;text-align:center;
-       color:#64748b;background:rgba(0,0,0,.2);}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;font-size:1.4vh;padding:.6vh 2vw;text-align:center;
+       color:#64748b;background:rgba(0,0,0,.25);}
   .bar.bad{background:#ef476f;color:#fff;}
+  /* one-time "enable sound/video" button (browsers block autoplay w/ sound) */
+  #unlock{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+          flex-direction:column;background:rgba(6,10,20,.92);cursor:pointer;}
+  #unlock .t{font-size:4vh;font-weight:900;margin-bottom:1vh;}
+  #unlock .s{font-size:2vh;color:#9fb6e0;} #unlock .e{font-size:12vh;margin-bottom:2vh;}
 </style>
 </head>
 <body>
 <div class="bg"></div>
+<iframe id="bgyt" allow="autoplay; encrypted-media" frameborder="0"></iframe>
+<video id="bgvideo" autoplay="" muted="" loop="" playsinline=""></video>
+<div class="veil" id="veil"></div>
+
 <div class="confetti" id="confetti"></div>
 <div id="root"></div>
+
+<!-- corner animated GIFs (optional files in repo: gif-left.gif / gif-right.gif) -->
+<img class="cornergif l" id="gifL" alt="">
+<img class="cornergif r" id="gifR" alt="">
+
+<audio id="cheer" src="cheer.mp3" preload="auto"></audio>
+
 <div class="bar" id="bar">connecting…</div>
+
+<!-- Tap-to-start overlay: unlocks audio + any sound-on video (browser rule) -->
+<div id="unlock">
+  <div class="e">🔊</div>
+  <div class="t">Tap to start the display</div>
+  <div class="s">(enables celebration sound &amp; video on this screen)</div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
-let lastUpdated=-1;
+let lastUpdated=-1, soundUnlocked=false, curYT="";
+
+// ---- confetti ----
 function confetti(){
   const c=document.getElementById("confetti");
   const colors=["#ff9900","#3b82f6","#38d39f","#ffd166","#ef476f","#fff"];
@@ -418,9 +454,11 @@ function confetti(){
   c.innerHTML=html;
 }
 confetti();
+
 function initials(n){ if(!n) return "–"; const p=n.trim().split(/\s+/);
   return ((p[0]||"")[0]||"").toUpperCase()+((p[1]||"")[0]||"").toUpperCase(); }
 function hue(n){ let h=0; for(const ch of (n||"")) h=(h*31+ch.charCodeAt(0))%360; return h; }
+
 function card(cls,label,ribbon,p){
   p=p||{}; let avatar;
   if(p.photo){ avatar='<div class="avatar"><img src="'+p.photo+'"></div>'; }
@@ -430,9 +468,43 @@ function card(cls,label,ribbon,p){
        +'<span class="role '+cls+'">'+label+'</span>'+avatar
        +'<div class="name">'+(p.name||"—")+'</div><div class="stat">'+(p.stat||"")+'</div></div>';
 }
+
+// ---- background media ----
+function ytId(url){
+  if(!url) return "";
+  // accept full links or bare IDs
+  const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  if(m) return m[1];
+  if(/^[A-Za-z0-9_-]{11}$/.test(url.trim())) return url.trim();
+  return "";
+}
+function setBackground(s){
+  const yt=document.getElementById("bgyt"), vid=document.getElementById("bgvideo"), veil=document.getElementById("veil");
+  const id = ytId(s && s.bg_youtube);
+  const vurl = s && s.bg_video;      // uploaded small clip (data URL) OR repo file name
+  if(id){
+    if(id!==curYT){
+      curYT=id;
+      // mute=1 required for autoplay; loop needs playlist=ID
+      yt.src="https://www.youtube.com/embed/"+id
+            +"?autoplay=1&mute=1&loop=1&playlist="+id
+            +"&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1";
+    }
+    yt.style.display="block"; vid.style.display="none"; veil.classList.add("on");
+  } else if(vurl){
+    curYT="";
+    if(vid.getAttribute("src")!==vurl){ vid.src=vurl; vid.play().catch(()=>{}); }
+    vid.style.display="block"; yt.style.display="none"; yt.src=""; veil.classList.add("on");
+  } else {
+    curYT=""; yt.style.display="none"; yt.src=""; vid.style.display="none"; veil.classList.remove("on");
+  }
+}
+
 function render(s){
   const root=document.getElementById("root");
-  const hasAny=s&&((s.picker&&s.picker.name)||(s.packer&&s.packer.name));
+  // corner GIFs: show if files exist in repo (set src; hide on error)
+  setupGif("gifL","gif-left.gif"); setupGif("gifR","gif-right.gif");
+  const hasAny=s&&((s.picker&&(s.picker.name||s.picker.photo))||(s.packer&&(s.packer.name||s.packer.photo)));
   if(!hasAny){
     root.innerHTML='<div class="empty"><div style="font-size:9vh">🏆</div>'
       +'<h2>Associate Appreciation</h2>'
@@ -445,19 +517,37 @@ function render(s){
     +'<div class="cards">'+card("pick","Top Picker","🥇",s.picker)+card("pack","Top Packer","🏅",s.packer)+'</div>'
     +'<div class="foot">Thank you for your outstanding performance! 👏</div></div>';
 }
+function setupGif(id,file){ const g=document.getElementById(id);
+  if(g.dataset.done) return; g.dataset.done="1";
+  g.onerror=()=>{ g.style.display="none"; }; g.src=file; }
+
+function playCheer(){ if(!soundUnlocked) return;
+  const a=document.getElementById("cheer"); try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} }
+
 function bar(m,bad){ const b=document.getElementById("bar"); b.textContent=m; b.className="bar"+(bad?" bad":""); }
 
-function ok(c){return c&&c.databaseURL&&!String(c.apiKey).includes("PASTE")&&!String(c.databaseURL).includes("PASTE");}
+// ---- tap to unlock audio/video (one time) ----
+document.getElementById("unlock").addEventListener("click",()=>{
+  soundUnlocked=true;
+  const a=document.getElementById("cheer");
+  // prime audio so later play() is allowed
+  a.play().then(()=>{a.pause();a.currentTime=0;}).catch(()=>{});
+  const vid=document.getElementById("bgvideo"); vid.play().catch(()=>{});
+  document.getElementById("unlock").style.display="none";
+});
+
+function okCfg(c){return c&&c.databaseURL&&!String(c.apiKey).includes("PASTE")&&!String(c.databaseURL).includes("PASTE");}
 render(null);
 (function(){
   const c=window.APP_FIREBASE_CONFIG;
-  if(!ok(c)){ bar("Not configured yet — set firebase-config.js (see SETUP.txt).", true); return; }
+  if(!okCfg(c)){ bar("Not configured yet — set firebase-config.js (see SETUP.txt).", true); return; }
   try{
     firebase.initializeApp(c);
     const ref=firebase.database().ref("rooms/"+(window.APP_ROOM_ID||"default"));
     ref.on("value", snap=>{
       const s=snap.val();
-      if(s && s.updated_at!==lastUpdated){ lastUpdated=s.updated_at; render(s); confetti(); bar("● Live"); }
+      setBackground(s||{});
+      if(s && s.updated_at!==lastUpdated){ lastUpdated=s.updated_at; render(s); confetti(); playCheer(); bar("● Live"); }
       else if(!s){ render(null); bar("● Live — waiting for first push"); }
     }, err=> bar("Sync error: "+err, true));
   }catch(e){ bar("Firebase error: "+e, true); }

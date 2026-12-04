@@ -479,11 +479,8 @@ a { color: var(--color-link, var(--color-primary)); }</style>
   <datalist id="names"></datalist>
 
   <div class="card" style="margin-top:4px;">
-    <h2>🎬 Background &amp; media (optional)</h2>
-    <label>YouTube link for background video (auto-plays, muted, loops)</label>
-    <input type="text" id="bgYoutube" placeholder="https://www.youtube.com/watch?v=...  (leave blank for none)">
-    <div class="hint">⚠ The display screen must be able to open YouTube for this to show. If YouTube is blocked on that network, use the small video upload below instead.</div>
-    <label style="margin-top:12px;">Or upload a short background video clip (small, a few seconds — optional)</label>
+    <h2>🎬 Background video (optional)</h2>
+    <label>Upload a short background video clip (small, a few seconds)</label>
     <input type="file" id="bgVideoFile" accept="video/*" style="font-size:12px;">
     <div class="hint" id="vidHint">Tip: keep it under ~4 MB. Large videos won't sync — use the repo-file method (see SETUP) for big clips.</div>
   </div>
@@ -543,7 +540,6 @@ function boot(){
       $("dateLabel").value=s.date_label||$("dateLabel").value; $("site").value=s.site||$("site").value;
       if(s.picker){ $("pickerName").value=s.picker.name||""; $("pickerStat").value=s.picker.stat||""; if(s.picker.photo) setPhoto("picker",s.picker.photo); }
       if(s.packer){ $("packerName").value=s.packer.name||""; $("packerStat").value=s.packer.stat||""; if(s.packer.photo) setPhoto("packer",s.packer.photo); }
-      if(s.bg_youtube) $("bgYoutube").value=s.bg_youtube;
       if(s.bg_video) window.__bgVideoData=s.bg_video;
     });
 
@@ -602,7 +598,7 @@ $("pushBtn").onclick=()=>{
   const payload={ date_label:$("dateLabel").value.trim(), site:$("site").value.trim(),
     picker:{name:$("pickerName").value.trim(), stat:$("pickerStat").value.trim(), photo:photos.picker||""},
     packer:{name:$("packerName").value.trim(), stat:$("packerStat").value.trim(), photo:photos.packer||""},
-    bg_youtube:$("bgYoutube").value.trim(), bg_video: window.__bgVideoData||"",
+    bg_video: window.__bgVideoData||"",
     updated_at: Date.now() };
   $("status").textContent="Pushing…";
   roomRef.set(payload).then(()=> $("status").textContent="✅ Pushed! Everyone's link updates instantly.")

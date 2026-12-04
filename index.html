@@ -425,7 +425,6 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 </head>
 <body>
 <div class="bg"></div>
-<iframe id="bgyt" allow="autoplay; encrypted-media" frameborder="0"></iframe>
 <video id="bgvideo" autoplay="" muted="" loop="" playsinline=""></video>
 <div class="veil" id="veil"></div>
 
@@ -479,33 +478,17 @@ function card(cls,label,ribbon,p){
 }
 
 // ---- background media ----
-function ytId(url){
-  if(!url) return "";
-  // accept full links or bare IDs
-  const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
-  if(m) return m[1];
-  if(/^[A-Za-z0-9_-]{11}$/.test(url.trim())) return url.trim();
-  return "";
-}
 function setBackground(s){
+  // YouTube background removed (blocked/bot-checked on FC network).
+  // Supports an optional uploaded clip or a repo file 'background.mp4'.
   const yt=document.getElementById("bgyt"), vid=document.getElementById("bgvideo"), veil=document.getElementById("veil");
-  const id = ytId(s && s.bg_youtube);
-  const vurl = s && s.bg_video;      // uploaded small clip (data URL) OR repo file name
-  if(id){
-    if(id!==curYT){
-      curYT=id;
-      // mute=1 required for autoplay; loop needs playlist=ID
-      yt.src="https://www.youtube.com/embed/"+id
-            +"?autoplay=1&mute=1&loop=1&playlist="+id
-            +"&controls=0&showinfo=0&modestbranding=1&rel=0&playsinline=1";
-    }
-    yt.style.display="block"; vid.style.display="none"; veil.classList.add("on");
-  } else if(vurl){
-    curYT="";
+  if(yt){ yt.style.display="none"; yt.src=""; }
+  const vurl = s && s.bg_video;   // uploaded small clip (data URL)
+  if(vurl){
     if(vid.getAttribute("src")!==vurl){ vid.src=vurl; vid.play().catch(()=>{}); }
-    vid.style.display="block"; yt.style.display="none"; yt.src=""; veil.classList.add("on");
+    vid.style.display="block"; veil.classList.add("on");
   } else {
-    curYT=""; yt.style.display="none"; yt.src=""; vid.style.display="none"; veil.classList.remove("on");
+    vid.style.display="none"; veil.classList.remove("on");
   }
 }
 

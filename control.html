@@ -463,7 +463,19 @@ a { color: var(--color-link, var(--color-primary)); }</style>
     <div class="xlsx-box"><table id="xlsxTable"></table></div>
   </div>
 
-  <div class="row">
+  <div class="card" style="margin-bottom:18px;">
+    <h2>🧩 Display layout</h2>
+    <label>How should the public display show the associates?</label>
+    <select id="layout" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#0d1526;color:var(--txt);font-size:14px;">
+      <option value="single">Single — one big card</option>
+      <option value="two" selected="">Two — Picker + Packer side by side</option>
+      <option value="three">Three — Picker + Packer + a third</option>
+      <option value="onebyone">One by one — many associates, shown one at a time</option>
+    </select>
+    <div class="hint">Fill the sections below that apply, then click Push.</div>
+  </div>
+
+  <div class="row" id="pairRow">
     <div class="card">
       <h2><span class="tag pick">TOP PICKER</span></h2>
       <label>Name</label><input type="text" id="pickerName" placeholder="Associate name" list="names">
@@ -479,6 +491,31 @@ a { color: var(--color-link, var(--color-primary)); }</style>
       <div class="toolbar"><button class="mini" data-clear="packer">Remove photo</button></div>
     </div>
   </div>
+  <!-- THIRD card (shown only for 'three' layout) -->
+  <div class="card" id="thirdCard" style="display:none;margin-top:18px;">
+    <h2><span class="tag pick">THIRD CARD</span></h2>
+    <label>Role label (e.g. Top Stower)</label>
+    <input type="text" id="thirdRole" placeholder="Top Stower">
+    <label>Name</label>
+    <input type="text" id="thirdName" placeholder="Associate name">
+    <label>Stat line</label>
+    <input type="text" id="thirdStat" placeholder="Performance stat">
+    <div class="photo-drop" id="thirdDrop" data-for="third"><span>📷 Click to choose photo</span></div>
+    <div class="toolbar"><button class="mini" data-clear="third">Remove photo</button></div>
+  </div>
+
+  <!-- ONE-BY-ONE list (shown only for 'onebyone' layout) -->
+  <div class="card" id="peopleCard" style="display:none;margin-top:18px;">
+    <h2>👥 Associates (shown one by one)</h2>
+    <label>Add each associate — name, stat, photo. The display rotates through them full-screen.</label>
+    <div id="peopleList"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px;">
+      <button class="mini" id="addPerson">➕ Add associate</button>
+      <span style="font-size:12px;color:var(--mut);">Seconds per associate:</span>
+      <input type="text" id="personSecs" value="6" style="max-width:90px;">
+    </div>
+  </div>
+
   <datalist id="names"></datalist>
 
   <div class="card" style="margin-top:4px;">
@@ -514,13 +551,14 @@ a { color: var(--color-link, var(--color-primary)); }</style>
 
 <input type="file" id="pickerFile" accept="image/*" style="display:none">
 <input type="file" id="packerFile" accept="image/*" style="display:none">
+<input type="file" id="thirdFile" accept="image/*" style="display:none">
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
-const photos={picker:"",packer:""};
+const photos={picker:"",packer:"",third:""};
 let selectedRow=null, roomRef=null;
 function $(id){return document.getElementById(id);}
 
@@ -544,6 +582,8 @@ function boot(){
   $("site").value="UMA7 - Urban FC";
   $("pubLink").textContent = location.href.replace(/control\.html.*$/,"") + "  (main page)";
 
+  if(typeof applyLayoutUI==="function") applyLayoutUI(); // init
+
   const c=window.APP_FIREBASE_CONFIG;
   const ok=c&&c.databaseURL&&!String(c.apiKey).includes("PASTE")&&!String(c.databaseURL).includes("PASTE");
   if(!ok){ $("cfgBanner").style.display="block"; $("dot").className="dot bad"; $("connTxt").textContent="not configured"; return; }
@@ -557,6 +597,11 @@ function boot(){
       $("dateLabel").value=s.date_label||$("dateLabel").value; $("site").value=s.site||$("site").value;
       if(s.picker){ $("pickerName").value=s.picker.name||""; $("pickerStat").value=s.picker.stat||""; if(s.picker.photo) setPhoto("picker",s.picker.photo); }
       if(s.packer){ $("packerName").value=s.packer.name||""; $("packerStat").value=s.packer.stat||""; if(s.packer.photo) setPhoto("packer",s.packer.photo); }
+      if(s.layout){ $("layout").value=s.layout; }
+      if(s.third){ $("thirdRole").value=s.third.role||""; $("thirdName").value=s.third.name||""; $("thirdStat").value=s.third.stat||""; if(s.third.photo) setPhoto("third",s.third.photo); }
+      if(Array.isArray(s.people)){ s.people.forEach(pp=>addPersonRow(pp)); }
+      if(s.person_secs) $("personSecs").value=s.person_secs;
+      applyLayoutUI();
       if(s.bg_video) window.__bgVideoData=s.bg_video;
       const existing = Array.isArray(s.frames)?s.frames:(s.frame?[s.frame]:null);
       if(existing){ document.querySelectorAll("#frameChecks input").forEach(c=>{ c.checked=existing.includes(c.value); }); }
@@ -585,7 +630,7 @@ function compress(file,cb){ const img=new Image(),fr=new FileReader();
     cb(out);
   }; img.src=e.target.result; }; fr.readAsDataURL(file); }
 function readImage(role,file){ if(file) compress(file,d=>setPhoto(role,d)); }
-["picker","packer"].forEach(role=>{ const drop=$(role+"Drop"),inp=$(role+"File");
+["picker","packer","third"].forEach(role=>{ const drop=$(role+"Drop"),inp=$(role+"File");
   drop.onclick=()=>inp.click(); inp.onchange=e=>readImage(role,e.target.files[0]);
   drop.ondragover=e=>{e.preventDefault(); drop.style.borderColor="#ff9900";};
   drop.ondragleave=()=>{drop.style.borderColor="";};
@@ -613,6 +658,50 @@ function fillFromRow(role){ if(!selectedRow){ $("status").textContent="Click a r
 $("usePicker").onclick=()=>fillFromRow("picker"); $("usePacker").onclick=()=>fillFromRow("packer");
 
 // ---- push ----
+// ---- layout UI toggle ----
+function applyLayoutUI(){
+  const L=$("layout").value;
+  $("pairRow").style.display   = (L==="single"||L==="two"||L==="three") ? "" : "none";
+  $("thirdCard").style.display = (L==="three") ? "" : "none";
+  $("peopleCard").style.display= (L==="onebyone") ? "" : "none";
+}
+$("layout").addEventListener("change", applyLayoutUI);
+
+// ---- one-by-one people list ----
+let personSeq=0;
+function addPersonRow(data){
+  data=data||{}; const id="person_"+(personSeq++);
+  const wrap=document.createElement("div");
+  wrap.className="card"; wrap.style.cssText="background:#0d1526;margin-top:10px;padding:12px;";
+  wrap.dataset.photo=data.photo||"";
+  wrap.innerHTML=
+    '<div style="display:flex;gap:10px;align-items:flex-start;">'
+    +'<div style="flex:1;">'
+    +'<input type="text" class="pName" placeholder="Name" value="'+(data.name||"").replace(/"/g,"&quot;")+'" style="margin-bottom:6px;">'
+    +'<input type="text" class="pStat" placeholder="Stat (e.g. 412 units • 68 UPH)" value="'+(data.stat||"").replace(/"/g,"&quot;")+'">'
+    +'</div>'
+    +'<div class="pDrop photo-drop" style="width:90px;height:90px;margin:0;flex:0 0 90px;">'
+    + (data.photo?'<img src="'+data.photo+'">':'<span style="font-size:11px;">📷</span>') +'</div>'
+    +'<button class="mini pDel" style="flex:0 0 auto;">✕</button>'
+    +'</div>';
+  const drop=wrap.querySelector(".pDrop");
+  const fi=document.createElement("input"); fi.type="file"; fi.accept="image/*"; fi.style.display="none";
+  wrap.appendChild(fi);
+  drop.onclick=()=>fi.click();
+  fi.onchange=e=>{ const f=e.target.files[0]; if(!f) return;
+    compress(f,d=>{ wrap.dataset.photo=d; drop.innerHTML='<img src="'+d+'">'; }); };
+  wrap.querySelector(".pDel").onclick=()=>wrap.remove();
+  $("peopleList").appendChild(wrap);
+}
+function collectPeople(){
+  return [...document.querySelectorAll("#peopleList > .card")].map(w=>({
+    name:(w.querySelector(".pName").value||"").trim(),
+    stat:(w.querySelector(".pStat").value||"").trim(),
+    photo:w.dataset.photo||""
+  })).filter(p=>p.name||p.photo);
+}
+$("addPerson") && ($("addPerson").onclick=()=>addPersonRow({}));
+
 function getSelectedFrames(){
   const ids=[...document.querySelectorAll("#frameChecks input:checked")].map(c=>c.value);
   return ids.length?ids:["glow"];   // never empty
@@ -623,6 +712,10 @@ $("pushBtn").onclick=()=>{
     picker:{name:$("pickerName").value.trim(), stat:$("pickerStat").value.trim(), photo:photos.picker||""},
     packer:{name:$("packerName").value.trim(), stat:$("packerStat").value.trim(), photo:photos.packer||""},
     bg_video: window.__bgVideoData||"",
+    layout: $("layout").value,
+    third: { role:$("thirdRole").value.trim(), name:$("thirdName").value.trim(), stat:$("thirdStat").value.trim(), photo:photos.third||"" },
+    people: collectPeople(),
+    person_secs: Math.max(2, parseInt($("personSecs").value,10)||6),
     frames: getSelectedFrames(),
     frame_secs: Math.max(2, parseInt($("frameSecs").value,10)||6),
     updated_at: Date.now() };
